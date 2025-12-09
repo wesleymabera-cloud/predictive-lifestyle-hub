@@ -1,0 +1,507 @@
+{% extends 'base.html' %}
+
+{% block title %}My Schedule - Predictive Lifestyle Hub{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card bg-gradient text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h1 class="mb-2">
+                                    <i class="fas fa-calendar-check"></i> 
+                                    Your Activity Schedule
+                                </h1>
+                                <p class="mb-0">
+                                    Weather-optimized activities planned for the next 14 days
+                                </p>
+                            </div>
+                            <div class="d-flex gap-3">
+                                <a href="{% url 'weather_scheduler:auto_schedule' %}" class="btn btn-light">
+                                    <i class="fas fa-magic"></i> Auto-Schedule
+                                </a>
+                                <a href="{% url 'weather_scheduler:dashboard' %}" class="btn btn-outline-light">
+                                    <i class="fas fa-home"></i> Dashboard
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if scheduled_activities %}
+            <!-- Schedule Statistics -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card text-center border-primary">
+                        <div class="card-body">
+                            <i class="fas fa-calendar-alt text-primary" style="font-size: 2rem;"></i>
+                            <h3 class="mt-2">{{ scheduled_activities|length }}</h3>
+                            <p class="text-muted mb-0">Scheduled Activities</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center border-success">
+                        <div class="card-body">
+                            <i class="fas fa-check-circle text-success" style="font-size: 2rem;"></i>
+                            <h3 class="mt-2">{{ scheduled_activities|selectattr:'is_confirmed'|list|length }}</h3>
+                            <p class="text-muted mb-0">Confirmed</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center border-warning">
+                        <div class="card-body">
+                            <i class="fas fa-star text-warning" style="font-size: 2rem;"></i>
+                            <h3 class="mt-2">
+                                {% if scheduled_activities %}
+                                    {% widthratio scheduled_activities|selectattr:'match_score'|mapattribute:'match_score'|sum scheduled_activities|length 0 %}
+                                {% else %}
+                                    0
+                                {% endif %}
+                            </h3>
+                            <p class="text-muted mb-0">Avg Match Score</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center border-info">
+                        <div class="card-body">
+                            <i class="fas fa-sun text-info" style="font-size: 2rem;"></i>
+                            <h3 class="mt-2">14</h3>
+                            <p class="text-muted mb-0">Day Forecast</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Schedule Timeline -->
+            <div class="row">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="mb-0">
+                                <i class="fas fa-clock"></i> 
+                                Activity Timeline
+                            </h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="schedule-timeline">
+                                {% for activity in scheduled_activities %}
+                                    <div class="timeline-item fade-in">
+                                        <div class="row">
+                                            <div class="col-md-8">
+                                                <div class="d-flex align-items-center mb-3">
+                                                    <span class="activity-icon me-3" style="font-size: 2.5rem;">{{ activity.activity.icon }}</span>
+                                                    <div>
+                                                        <h4 class="mb-1">{{ activity.activity.name }}</h4>
+                                                        <p class="text-muted mb-0">
+                                                            <i class="fas fa-calendar"></i> 
+                                                            {{ activity.scheduled_date|date:"l, F d, Y" }}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                
+                                                <!-- Weather Details -->
+                                                <div class="row mb-3">
+                                                    <div class="col-6 col-md-3">
+                                                        <div class="text-center p-2 bg-light rounded">
+                                                            <i class="fas fa-thermometer-half text-danger"></i>
+                                                            <div class="small text-muted">Temperature</div>
+                                                            <strong>{{ activity.weather_forecast.temperature }}°C</strong>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-6 col-md-3">
+                                                        <div class="text-center p-2 bg-light rounded">
+                                                            <i class="fas fa-wind text-info"></i>
+                                                            <div class="small text-muted">Wind Speed</div>
+                                                            <strong>{{ activity.weather_forecast.wind_speed }} km/h</strong>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-6 col-md-3">
+                                                        <div class="text-center p-2 bg-light rounded">
+                                                            <i class="fas fa-tint text-primary"></i>
+                                                            <div class="small text-muted">Humidity</div>
+                                                            <strong>{{ activity.weather_forecast.humidity }}%</strong>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-6 col-md-3">
+                                                        <div class="text-center p-2 bg-light rounded">
+                                                            <i class="fas fa-cloud text-secondary"></i>
+                                                            <div class="small text-muted">Conditions</div>
+                                                            <strong>{{ activity.weather_forecast.condition|title }}</strong>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+                                                <!-- Match Score and Status -->
+                                                <div class="d-flex align-items-center gap-3">
+                                                    {% if activity.match_score >= 90 %}
+                                                        <div class="match-score-excellent">
+                                                            <i class="fas fa-star"></i> {{ activity.match_score }}% Excellent Match
+                                                        </div>
+                                                    {% elif activity.match_score >= 75 %}
+                                                        <div class="match-score-good">
+                                                            <i class="fas fa-thumbs-up"></i> {{ activity.match_score }}% Good Match
+                                                        </div>
+                                                    {% else %}
+                                                        <div class="match-score-fair">
+                                                            <i class="fas fa-meh"></i> {{ activity.match_score }}% Fair Match
+                                                        </div>
+                                                    {% endif %}
+                                                    
+                                                    {% if activity.is_confirmed %}
+                                                        <span class="badge bg-success">
+                                                            <i class="fas fa-check-circle"></i> Confirmed
+                                                        </span>
+                                                    {% elif activity.is_completed %}
+                                                        <span class="badge bg-secondary">
+                                                            <i class="fas fa-check"></i> Completed
+                                                        </span>
+                                                    {% else %}
+                                                        <span class="badge bg-warning">
+                                                            <i class="fas fa-clock"></i> Pending
+                                                        </span>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="col-md-4 text-md-end">
+                                                <div class="d-flex flex-column gap-2 mt-3 mt-md-0">
+                                                    {% if not activity.is_confirmed and not activity.is_completed %}
+                                                        <a href="{% url 'weather_scheduler:confirm_schedule' activity.id %}" 
+                                                           class="btn btn-success">
+                                                            <i class="fas fa-check"></i> Confirm Activity
+                                                        </a>
+                                                    {% endif %}
+                                                    
+                                                    {% if not activity.is_completed %}
+                                                        <button class="btn btn-outline-primary" 
+                                                                onclick="markCompleted({{ activity.id }})">
+                                                            <i class="fas fa-check-double"></i> Mark Complete
+                                                        </button>
+                                                    {% endif %}
+                                                    
+                                                    <button class="btn btn-outline-danger btn-sm" 
+                                                            onclick="deleteActivity({{ activity.id }})">
+                                                        <i class="fas fa-trash"></i> Remove
+                                                    </button>
+                                                    
+                                                    <button class="btn btn-outline-info btn-sm" 
+                                                            onclick="rescheduleActivity({{ activity.id }})">
+                                                        <i class="fas fa-redo"></i> Reschedule
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Weather Recommendation Details -->
+                                        <div class="mt-3 p-3 bg-light rounded">
+                                            <h6 class="mb-2">
+                                                <i class="fas fa-lightbulb text-warning"></i> 
+                                                Why this day was recommended:
+                                            </h6>
+                                            <p class="mb-0 small text-muted">
+                                                Based on your preferences for {{ activity.activity.name }}, this day offers ideal conditions 
+                                                with {{ activity.weather_forecast.temperature }}°C temperature, {{ activity.weather_forecast.wind_speed }} km/h wind, 
+                                                and {{ activity.weather_forecast.humidity }}% humidity. The weather score matches 
+                                                {{ activity.match_score }}% of your ideal conditions.
+                                            </p>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <!-- Empty State -->
+            <div class="row">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-body text-center py-5">
+                            <i class="fas fa-calendar-times" style="font-size: 4rem; color: var(--neutral-light);"></i>
+                            <h3 class="mt-4">No Activities Scheduled</h3>
+                            <p class="text-muted mb-4">
+                                You haven't scheduled any activities yet. Let our smart system find the perfect days for your outdoor activities!
+                            </p>
+                            <div class="d-flex justify-content-center gap-3">
+                                <a href="{% url 'weather_scheduler:auto_schedule' %}" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-magic"></i> Auto-Schedule Activities
+                                </a>
+                                <a href="{% url 'weather_scheduler:preferences' %}" class="btn btn-outline-secondary btn-lg">
+                                    <i class="fas fa-sliders-h"></i> Set Preferences First
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- Calendar View (Optional Enhancement) -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="mb-0">
+                            <i class="fas fa-calendar-week"></i> Quick Calendar Overview
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="text-center">
+                            <p class="text-muted mb-3">
+                                Calendar view coming soon! For now, use the timeline view above to see your scheduled activities.
+                            </p>
+                            <div class="d-flex justify-content-center gap-2 flex-wrap">
+                                {% for activity in scheduled_activities|slice:":7" %}
+                                    <div class="btn btn-sm btn-outline-primary" disabled>
+                                        {{ activity.scheduled_date|date:"M d" }} - {{ activity.activity.icon }} {{ activity.activity.name }}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<style>
+.schedule-timeline {
+    position: relative;
+    padding-left: 2rem;
+}
+
+.schedule-timeline::before {
+    content: '';
+    position: absolute;
+    left: 0.5rem;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: linear-gradient(180deg, var(--primary-green), var(--dark-green));
+}
+
+.timeline-item {
+    position: relative;
+    background: var(--white);
+    border: 1px solid var(--neutral-pale);
+    padding: 1.5rem;
+    border-radius: var(--border-radius);
+    margin-bottom: 2rem;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.3s ease;
+}
+
+.timeline-item:hover {
+    box-shadow: var(--shadow-lg);
+    transform: translateX(5px);
+}
+
+.timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -1.5rem;
+    top: 2rem;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--primary-green);
+    border: 4px solid var(--white);
+    box-shadow: var(--shadow-md);
+}
+
+.match-score-excellent {
+    background: linear-gradient(135deg, #28a745, #20c997);
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.match-score-good {
+    background: linear-gradient(135deg, var(--primary-green), #20c997);
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.match-score-fair {
+    background: linear-gradient(135deg, #ffc107, #fd7e14);
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.bg-light {
+    background: var(--pale-green) !important;
+}
+
+.activity-icon {
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+}
+
+.btn {
+    border-radius: 20px;
+    transition: all 0.3s ease;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.bg-gradient {
+    background: linear-gradient(135deg, var(--primary-green), var(--dark-green));
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+</style>
+
+{% block extra_js %}
+<script>
+    function markCompleted(activityId) {
+        if (confirm('Mark this activity as completed?')) {
+            // Create form to mark as completed
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = `/schedule/complete/${activityId}/`;
+            
+            const csrfToken = document.createElement('input');
+            csrfToken.type = 'hidden';
+            csrfToken.name = 'csrfmiddlewaretoken';
+            csrfToken.value = getCookie('csrftoken');
+            
+            form.appendChild(csrfToken);
+            document.body.appendChild(form);
+            form.submit();
+        }
+    }
+    
+    function deleteActivity(activityId) {
+        if (confirm('Are you sure you want to remove this scheduled activity?')) {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = `/schedule/delete/${activityId}/`;
+            
+            const csrfToken = document.createElement('input');
+            csrfToken.type = 'hidden';
+            csrfToken.name = 'csrfmiddlewaretoken';
+            csrfToken.value = getCookie('csrftoken');
+            
+            form.appendChild(csrfToken);
+            document.body.appendChild(form);
+            form.submit();
+        }
+    }
+    
+    function rescheduleActivity(activityId) {
+        if (confirm('Find a better day for this activity?')) {
+            window.location.href = `/schedule/reschedule/${activityId}/`;
+        }
+    }
+    
+    // Helper function to get CSRF token
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    
+    // Animate timeline items on scroll
+    const observerOptions = {
+        threshold: 0.1,
+        rootMargin: '0px 0px -50px 0px'
+    };
+    
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('fade-in');
+            }
+        });
+    }, observerOptions);
+    
+    document.querySelectorAll('.timeline-item').forEach(item => {
+        observer.observe(item);
+    });
+    
+    // Add ripple effect to buttons
+    document.querySelectorAll('.btn').forEach(button => {
+        button.addEventListener('click', function(e) {
+            const ripple = document.createElement('span');
+            const rect = this.getBoundingClientRect();
+            const size = Math.max(rect.width, rect.height);
+            const x = e.clientX - rect.left - size / 2;
+            const y = e.clientY - rect.top - size / 2;
+            
+            ripple.style.width = ripple.style.height = size + 'px';
+            ripple.style.left = x + 'px';
+            ripple.style.top = y + 'px';
+            ripple.classList.add('ripple');
+            
+            this.appendChild(ripple);
+            
+            setTimeout(() => {
+                ripple.remove();
+            }, 600);
+        });
+    });
+</script>
+
+<style>
+.ripple {
+    position: absolute;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.5);
+    transform: scale(0);
+    animation: ripple-animation 0.6s ease-out;
+    pointer-events: none;
+}
+
+@keyframes ripple-animation {
+    to {
+        transform: scale(4);
+        opacity: 0;
+    }
+}
+
+.btn {
+    position: relative;
+    overflow: hidden;
+}
+</style>
+{% endblock %}
+<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>

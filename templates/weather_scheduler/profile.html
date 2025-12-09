@@ -1,0 +1,419 @@
+{% extends 'base.html' %}
+
+{% block title %}My Profile - Predictive Lifestyle Hub{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card bg-gradient text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h1 class="mb-2">
+                                    <i class="fas fa-user-circle"></i> 
+                                    My Profile
+                                </h1>
+                                <p class="mb-0">
+                                    Manage your account settings and preferences
+                                </p>
+                            </div>
+                            <div>
+                                <a href="{% url 'weather_scheduler:dashboard' %}" class="btn btn-outline-light">
+                                    <i class="fas fa-home"></i> Back to Dashboard
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Profile Settings -->
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="mb-0">
+                            <i class="fas fa-cog"></i> Profile Settings
+                        </h3>
+                    </div>
+                    <div class="card-body">
+                        <form method="post">
+                            {% csrf_token %}
+                            
+                            <!-- Location Information -->
+                            <div class="mb-4">
+                                <h4 class="mb-3">
+                                    <i class="fas fa-map-marker-alt text-danger"></i> 
+                                    Location Information
+                                </h4>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label for="city" class="form-label">City</label>
+                                            <input type="text" class="form-control" id="city" name="city" 
+                                                   value="{{ profile.city }}" required>
+                                            <small class="text-muted">Your city for weather forecasts</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label for="country" class="form-label">Country</label>
+                                            <input type="text" class="form-control" id="country" name="country" 
+                                                   value="{{ profile.country }}" required>
+                                            <small class="text-muted">Your country for weather forecasts</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Notification Preferences -->
+                            <div class="mb-4">
+                                <h4 class="mb-3">
+                                    <i class="fas fa-bell text-warning"></i> 
+                                    Notification Preferences
+                                </h4>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-check form-switch mb-3">
+                                            <input class="form-check-input" type="checkbox" id="email_notifications" 
+                                                   name="email_notifications" 
+                                                   {% if profile.email_notifications %}checked{% endif %}>
+                                            <label class="form-check-label" for="email_notifications">
+                                                <strong>Email Notifications</strong>
+                                                <br><small class="text-muted">Receive weather and schedule updates via email</small>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label for="notification_days_ahead" class="form-label">
+                                                Notify me (days ahead)
+                                            </label>
+                                            <select class="form-control" id="notification_days_ahead" name="notification_days_ahead">
+                                                <option value="1" {% if profile.notification_days_ahead == 1 %}selected{% endif %}>1 day</option>
+                                                <option value="2" {% if profile.notification_days_ahead == 2 %}selected{% endif %}>2 days</option>
+                                                <option value="3" {% if profile.notification_days_ahead == 3 %}selected{% endif %}>3 days</option>
+                                                <option value="5" {% if profile.notification_days_ahead == 5 %}selected{% endif %}>5 days</option>
+                                                <option value="7" {% if profile.notification_days_ahead == 7 %}selected{% endif %}>7 days</option>
+                                            </select>
+                                            <small class="text-muted">How many days in advance to notify you</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Time Preferences -->
+                            <div class="mb-4">
+                                <h4 class="mb-3">
+                                    <i class="fas fa-clock text-info"></i> 
+                                    Preferred Activity Times
+                                </h4>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label for="preferred_time_start" class="form-label">
+                                                <i class="fas fa-sun"></i> Preferred Start Time
+                                            </label>
+                                            <input type="time" class="form-control" id="preferred_time_start" 
+                                                   name="preferred_time_start" value="{{ profile.preferred_time_start|time:'H:i' }}">
+                                            <small class="text-muted">Earliest time you like to start activities</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label for="preferred_time_end" class="form-label">
+                                                <i class="fas fa-moon"></i> Preferred End Time
+                                            </label>
+                                            <input type="time" class="form-control" id="preferred_time_end" 
+                                                   name="preferred_time_end" value="{{ profile.preferred_time_end|time:'H:i' }}">
+                                            <small class="text-muted">Latest time you prefer to finish activities</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Submit Buttons -->
+                            <div class="d-flex gap-3">
+                                <button type="submit" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-save"></i> Save Profile Changes
+                                </button>
+                                <button type="reset" class="btn btn-outline-secondary">
+                                    <i class="fas fa-undo"></i> Reset
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Profile Summary & Stats -->
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="mb-0">
+                            <i class="fas fa-chart-pie"></i> 
+                            Your Stats
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="text-center mb-3">
+                            <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center mb-3" 
+                                 style="width: 80px; height: 80px;">
+                                <span style="font-size: 2rem;">{{ user.username|first|upper }}</span>
+                            </div>
+                            <h5>{{ user.username }}</h5>
+                            <p class="text-muted">{{ user.email }}</p>
+                        </div>
+                        
+                        <hr>
+                        
+                        <div class="row text-center">
+                            <div class="col-6">
+                                <div class="mb-3">
+                                    <h4 class="text-primary">7</h4>
+                                    <small class="text-muted">Days Forecast</small>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="mb-3">
+                                    <h4 class="text-success">{{ profile.city }}</h4>
+                                    <small class="text-muted">Location</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-info">
+                            <small>
+                                <i class="fas fa-info-circle"></i>
+                                <strong>Member since:</strong> {{ user.date_joined|date:"F d, Y" }}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Quick Actions -->
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-bolt"></i> Quick Actions
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'weather_scheduler:preferences' %}" class="btn btn-outline-primary">
+                                <i class="fas fa-sliders-h"></i> Manage Preferences
+                            </a>
+                            <a href="{% url 'weather_scheduler:schedule' %}" class="btn btn-outline-success">
+                                <i class="fas fa-calendar-alt"></i> View Schedule
+                            </a>
+                            <a href="{% url 'weather_scheduler:update_weather' %}" class="btn btn-outline-info">
+                                <i class="fas fa-sync"></i> Update Weather
+                            </a>
+                            <a href="{% url 'weather_scheduler:auto_schedule' %}" class="btn btn-outline-warning">
+                                <i class="fas fa-magic"></i> Auto Schedule
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Account Management -->
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-shield-alt"></i> Account Management
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-outline-secondary" disabled>
+                                <i class="fas fa-key"></i> Change Password
+                            </button>
+                            <button class="btn btn-outline-secondary" disabled>
+                                <i class="fas fa-download"></i> Export Data
+                            </button>
+                            <a href="{% url 'logout' %}" class="btn btn-outline-danger">
+                                <i class="fas fa-sign-out-alt"></i> Sign Out
+                            </a>
+                        </div>
+                        <div class="alert alert-warning mt-3 mb-0">
+                            <small>
+                                <i class="fas fa-exclamation-triangle"></i>
+                                Account deletion and other management features coming soon.
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Weather Location Preview -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card bg-light">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <h5 class="mb-2">
+                                    <i class="fas fa-map"></i> 
+                                    Current Weather Location
+                                </h5>
+                                <p class="mb-0 text-muted">
+                                    <strong>{{ profile.city }}, {{ profile.country }}</strong> - 
+                                    Weather forecasts are based on this location
+                                </p>
+                            </div>
+                            <div>
+                                <a href="{% url 'weather_scheduler:weather_forecast' %}" class="btn btn-primary">
+                                    <i class="fas fa-cloud-sun"></i> View Weather
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<style>
+.form-control {
+    border: 2px solid var(--neutral-pale);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    transition: all 0.3s ease;
+}
+
+.form-control:focus {
+    border-color: var(--primary-green);
+    box-shadow: 0 0 0 3px rgba(46, 204, 113, 0.1);
+}
+
+.form-check-input:checked {
+    background-color: var(--primary-green);
+    border-color: var(--primary-green);
+}
+
+.form-check-input:focus {
+    border-color: var(--primary-green);
+    box-shadow: 0 0 0 0.2rem rgba(46, 204, 113, 0.25);
+}
+
+.rounded-circle {
+    transition: all 0.3s ease;
+}
+
+.rounded-circle:hover {
+    transform: scale(1.05);
+    box-shadow: 0 8px 25px rgba(46, 204, 113, 0.3);
+}
+
+.btn {
+    border-radius: 25px;
+    transition: all 0.3s ease;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.bg-gradient {
+    background: linear-gradient(135deg, var(--primary-green), var(--dark-green));
+}
+
+.card {
+    border-radius: var(--border-radius);
+    border: none;
+    box-shadow: var(--shadow-md);
+    transition: all 0.3s ease;
+}
+
+.card:hover {
+    box-shadow: var(--shadow-lg);
+}
+
+h4 {
+    color: var(--dark-green);
+}
+
+.alert {
+    border-radius: 10px;
+    border-left: 4px solid;
+}
+</style>
+
+{% block extra_js %}
+<script>
+    // Validate time preferences
+    document.querySelector('form').addEventListener('submit', function(e) {
+        const startTime = document.getElementById('preferred_time_start').value;
+        const endTime = document.getElementById('preferred_time_end').value;
+        
+        if (startTime && endTime && startTime >= endTime) {
+            e.preventDefault();
+            alert('End time must be later than start time');
+            return;
+        }
+    });
+    
+    // Add smooth scrolling to section
+    document.querySelectorAll('h4').forEach(header => {
+        header.style.cursor = 'pointer';
+        header.addEventListener('click', function() {
+            this.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+    });
+    
+    // Location validation (simple check)
+    document.getElementById('city').addEventListener('blur', function() {
+        if (this.value.trim().length < 2) {
+            this.classList.add('is-invalid');
+            this.classList.remove('is-valid');
+        } else {
+            this.classList.remove('is-invalid');
+            this.classList.add('is-valid');
+        }
+    });
+    
+    // Add loading state to form submission
+    document.querySelector('form').addEventListener('submit', function() {
+        const submitBtn = this.querySelector('button[type="submit"]');
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+        submitBtn.disabled = true;
+        
+        // Re-enable after 3 seconds (in case of errors)
+        setTimeout(() => {
+            submitBtn.innerHTML = '<i class="fas fa-save"></i> Save Profile Changes';
+            submitBtn.disabled = false;
+        }, 3000);
+    });
+    
+    // Add interactive hover effects to cards
+    document.querySelectorAll('.card').forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+        });
+        
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+    
+    // Notification preference toggle interaction
+    const emailNotifications = document.getElementById('email_notifications');
+    const notificationDays = document.getElementById('notification_days_ahead');
+    
+    function toggleNotificationDays() {
+        notificationDays.disabled = !emailNotifications.checked;
+        notificationDays.style.opacity = emailNotifications.checked ? '1' : '0.5';
+    }
+    
+    emailNotifications.addEventListener('change', toggleNotificationDays);
+    toggleNotificationDays(); // Initial state
+</script>
+{% endblock %}
+<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>

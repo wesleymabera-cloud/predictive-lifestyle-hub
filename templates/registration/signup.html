@@ -1,0 +1,174 @@
+{% extends 'base.html' %}
+
+{% block title %}Sign Up - Predictive Lifestyle Hub{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-6 col-lg-5">
+                <div class="card shadow-lg">
+                    <div class="card-body p-4">
+                        <div class="text-center mb-4">
+                            <i class="fas fa-leaf" style="font-size: 3rem; color: var(--primary-green);"></i>
+                            <h2 class="mt-3">Join Predictive Lifestyle Hub</h2>
+                            <p class="text-muted">Start planning your perfect outdoor activities</p>
+                        </div>
+                        
+                        <form method="post">
+                            {% csrf_token %}
+                            
+                            {% if form.errors %}
+                                <div class="alert alert-danger">
+                                    <h5>Please fix the following errors:</h5>
+                                    <ul class="mb-0">
+                                        {% for field, errors in form.errors.items %}
+                                            {% for error in errors %}
+                                                <li>{{ error }}</li>
+                                            {% endfor %}
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+                            {% endif %}
+                            
+                            <div class="form-group mb-3">
+                                <label for="id_username" class="form-label">
+                                    <i class="fas fa-user"></i> Username
+                                </label>
+                                {{ form.username }}
+                                {% if form.username.help_text %}
+                                    <small class="form-text text-muted">{{ form.username.help_text }}</small>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="form-group mb-3">
+                                <label for="id_password1" class="form-label">
+                                    <i class="fas fa-lock"></i> Password
+                                </label>
+                                {{ form.password1 }}
+                                {% if form.password1.help_text %}
+                                    <small class="form-text text-muted">{{ form.password1.help_text }}</small>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="form-group mb-4">
+                                <label for="id_password2" class="form-label">
+                                    <i class="fas fa-lock"></i> Confirm Password
+                                </label>
+                                {{ form.password2 }}
+                                {% if form.password2.help_text %}
+                                    <small class="form-text text-muted">{{ form.password2.help_text }}</small>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-user-plus"></i> Create Account
+                                </button>
+                            </div>
+                        </form>
+                        
+                        <div class="text-center mt-4">
+                            <p class="mb-0">Already have an account? 
+                                <a href="{% url 'login' %}" class="text-decoration-none">
+                                    Sign in here
+                                </a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Features Highlights -->
+                <div class="row mt-4 text-center">
+                    <div class="col-4">
+                        <i class="fas fa-cloud-sun" style="font-size: 2rem; color: var(--primary-green);"></i>
+                        <h6 class="mt-2">Weather Smart</h6>
+                    </div>
+                    <div class="col-4">
+                        <i class="fas fa-calendar-check" style="font-size: 2rem; color: var(--primary-green);"></i>
+                        <h6 class="mt-2">Auto Schedule</h6>
+                    </div>
+                    <div class="col-4">
+                        <i class="fas fa-heart" style="font-size: 2rem; color: var(--primary-green);"></i>
+                        <h6 class="mt-2">Personalized</h6>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+<style>
+.form-control {
+    border: 2px solid var(--neutral-pale);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    transition: all 0.3s ease;
+}
+
+.form-control:focus {
+    border-color: var(--primary-green);
+    box-shadow: 0 0 0 3px rgba(46, 204, 113, 0.1);
+}
+
+.alert {
+    border-radius: var(--border-radius);
+    border-left: 4px solid;
+}
+
+.alert-danger {
+    background: #f8d7da;
+    border-color: #dc3545;
+    color: #721c24;
+}
+</style>
+
+{% block extra_js %}
+<script>
+    // Add input validation feedback
+    document.querySelectorAll('input').forEach(input => {
+        input.addEventListener('blur', function() {
+            if (this.checkValidity()) {
+                this.classList.remove('is-invalid');
+                this.classList.add('is-valid');
+            } else {
+                this.classList.remove('is-valid');
+                this.classList.add('is-invalid');
+            }
+        });
+    });
+
+    // Password strength indicator
+    const password1 = document.getElementById('id_password1');
+    const password2 = document.getElementById('id_password2');
+    
+    if (password1 && password2) {
+        function checkPasswordStrength() {
+            const password = password1.value;
+            let strength = 0;
+            
+            if (password.length >= 8) strength++;
+            if (password.match(/[a-z]+/)) strength++;
+            if (password.match(/[A-Z]+/)) strength++;
+            if (password.match(/[0-9]+/)) strength++;
+            if (password.match(/[$@#&!]+/)) strength++;
+            
+            // Update strength indicator (you could add a visual indicator)
+            console.log('Password strength:', strength);
+        }
+        
+        password1.addEventListener('input', checkPasswordStrength);
+        
+        // Check if passwords match
+        password2.addEventListener('input', function() {
+            if (this.value !== password1.value) {
+                this.setCustomValidity('Passwords do not match');
+            } else {
+                this.setCustomValidity('');
+            }
+        });
+    }
+</script>
+{% endblock %}
+<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>

@@ -1,0 +1,417 @@
+{% extends 'base.html' %}
+
+{% block title %}Activities - Predictive Lifestyle Hub{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card bg-gradient text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h1 class="mb-2">
+                                    <i class="fas fa-running"></i> 
+                                    Activity Management
+                                </h1>
+                                <p class="mb-0">
+                                    Choose your favorite outdoor activities and customize weather preferences for optimal scheduling.
+                                </p>
+                            </div>
+                            <div>
+                                <a href="{% url 'weather_scheduler:auto_schedule' %}" class="btn btn-light btn-lg">
+                                    <i class="fas fa-magic"></i> Get Smart Schedule
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <ul class="nav nav-pills" id="activityTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="all-tab" data-bs-toggle="pill" data-bs-target="#all" type="button">
+                            <i class="fas fa-th"></i> All Activities ({{ activities|length }})
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="configured-tab" data-bs-toggle="pill" data-bs-target="#configured" type="button">
+                            <i class="fas fa-check-circle"></i> Configured ({{ configured_count }})
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="unconfigured-tab" data-bs-toggle="pill" data-bs-target="#unconfigured" type="button">
+                            <i class="fas fa-plus-circle"></i> Need Setup
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Tab Content -->
+        <div class="tab-content" id="activityTabsContent">
+            <!-- All Activities Tab -->
+            <div class="tab-pane fade show active" id="all" role="tabpanel">
+                <div class="row g-4">
+                    {% for activity in activities %}
+                        <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                            <div class="card activity-card h-100">
+                                <div class="card-body text-center">
+                                    <div class="activity-icon mb-3">{{ activity.icon }}</div>
+                                    <h5 class="card-title activity-name">{{ activity.name }}</h5>
+                                    <p class="card-text text-muted small">{{ activity.description }}</p>
+                                    
+                                    {% if activity.id in preference_dict %}
+                                        <div class="mb-3">
+                                            <span class="badge bg-success">
+                                                <i class="fas fa-check"></i> Preferences Set
+                                            </span>
+                                        </div>
+                                        <div class="d-grid gap-2">
+                                            <a href="{% url 'weather_scheduler:set_preferences' activity.id %}" 
+                                               class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-edit"></i> Edit Preferences
+                                            </a>
+                                            <a href="{% url 'weather_scheduler:dashboard' %}#{{ activity.name|lower }}" 
+                                               class="btn btn-sm btn-outline-success">
+                                                <i class="fas fa-eye"></i> View Schedule
+                                            </a>
+                                        </div>
+                                    {% else %}
+                                        <div class="mb-3">
+                                            <span class="badge bg-warning">
+                                                <i class="fas fa-exclamation-triangle"></i> Setup Required
+                                            </span>
+                                        </div>
+                                        <a href="{% url 'weather_scheduler:set_preferences' activity.id %}" 
+                                           class="btn btn-primary">
+                                            <i class="fas fa-plus"></i> Set Preferences
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Configured Activities Tab -->
+            <div class="tab-pane fade" id="configured" role="tabpanel">
+                <div class="row g-4">
+                    {% for pref in user_preferences %}
+                        <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                            <div class="card activity-card h-100 border-success">
+                                <div class="card-body text-center">
+                                    <div class="activity-icon mb-3">{{ pref.activity.icon }}</div>
+                                    <h5 class="card-title activity-name">{{ pref.activity.name }}</h5>
+
+                                    <div class="mb-3">
+                                        <small class="text-muted">Your Preferences:</small>
+                                        <div class="mt-2">
+                                            <span class="badge bg-primary me-1">
+                                                {{ pref.temp_min }}-{{ pref.temp_max }}°C
+                                            </span>
+                                            <span class="badge bg-info">
+                                                Priority: {{ pref.priority }}/10
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="d-grid gap-2">
+                                        <a href="{% url 'weather_scheduler:set_preferences' pref.activity.id %}"
+                                           class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-edit"></i> Edit Preferences
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Unconfigured Activities Tab -->
+            <div class="tab-pane fade" id="unconfigured" role="tabpanel">
+                <div class="row g-4">
+                    {% for activity in activities %}
+                        {% for pref in user_preferences %}
+                            {% if pref.activity.id == activity.id %}
+                                {% cycle 'configured' as activity_status silent %}
+                            {% endif %}
+                        {% empty %}
+                            {% cycle 'unconfigured' as activity_status silent %}
+                        {% endfor %}
+                        {% if activity_status == 'unconfigured' %}
+                            <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                                <div class="card activity-card h-100 border-warning">
+                                    <div class="card-body text-center">
+                                        <div class="activity-icon mb-3">{{ activity.icon }}</div>
+                                        <h5 class="card-title activity-name">{{ activity.name }}</h5>
+                                        <p class="card-text text-muted small">{{ activity.description }}</p>
+
+                                        <div class="mb-3">
+                                            <span class="badge bg-warning">
+                                                <i class="fas fa-plus-circle"></i> Ready to Configure
+                                            </span>
+                                        </div>
+
+                                        <a href="{% url 'weather_scheduler:set_preferences' activity.id %}"
+                                           class="btn btn-warning">
+                                            <i class="fas fa-cog"></i> Set Up Preferences
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endif %}
+                        {% resetcycle activity_status %}
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Start Guide -->
+        {% if configured_count == 0 %}
+            <div class="row mt-5">
+                <div class="col-12">
+                    <div class="card bg-light border-0">
+                        <div class="card-body text-center py-5">
+                            <i class="fas fa-rocket" style="font-size: 4rem; color: var(--primary-green);"></i>
+                            <h3 class="mt-4">Ready to Start Planning?</h3>
+                            <p class="text-muted mb-4">
+                                Choose your first activity and set your ideal weather conditions to begin receiving personalized recommendations.
+                            </p>
+                            <div class="d-flex justify-content-center gap-3">
+                                <button class="btn btn-primary btn-lg" onclick="document.querySelector('.activity-card').click()">
+                                    <i class="fas fa-play"></i> Get Started
+                                </button>
+                                <a href="{% url 'weather_scheduler:dashboard' %}" class="btn btn-outline-secondary btn-lg">
+                                    <i class="fas fa-question-circle"></i> Learn More
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- Statistics -->
+        <div class="row mt-5">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body">
+                        <h4 class="mb-4">
+                            <i class="fas fa-chart-bar"></i> Your Activity Setup Progress
+                        </h4>
+                        <div class="row text-center">
+                            <div class="col-md-3">
+                                <div class="rounded-circle bg-success text-white d-inline-flex align-items-center justify-content-center mb-2"
+                                     style="width: 60px; height: 60px;">
+                                    <span style="font-size: 1.5rem; font-weight: bold;">
+                                        {{ user_preferences|length }}
+                                    </span>
+                                </div>
+                                <h6>Configured Activities</h6>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="rounded-circle bg-warning text-white d-inline-flex align-items-center justify-content-center mb-2"
+                                     style="width: 60px; height: 60px;">
+                                    <span style="font-size: 1.5rem; font-weight: bold;">
+                                        {{ unconfigured_count }}
+                                    </span>
+                                </div>
+                                <h6>Need Setup</h6>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="rounded-circle bg-info text-white d-inline-flex align-items-center justify-content-center mb-2"
+                                     style="width: 60px; height: 60px;">
+                                    <span style="font-size: 1.5rem; font-weight: bold;">
+                                        {% widthratio configured_count activities|length 100 %}
+                                    </span>
+                                </div>
+                                <h6>Setup Complete</h6>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center mb-2"
+                                     style="width: 60px; height: 60px;">
+                                    <span style="font-size: 1.5rem; font-weight: bold;">7</span>
+                                </div>
+                                <h6>Days of Forecast</h6>
+                            </div>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div class="mt-4">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="small text-muted">Setup Progress</span>
+                                <span class="small fw-bold">{% widthratio configured_count activities|length 100 %}%</span>
+                            </div>
+                            <div class="progress" style="height: 10px;">
+                                <div class="progress-bar bg-success"
+                                     style="width: {% widthratio configured_count activities|length 100 %}%;">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<style>
+.activity-card {
+    transition: all 0.3s ease;
+    cursor: pointer;
+    border: 2px solid transparent;
+}
+
+.activity-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+    border-color: var(--primary-green);
+}
+
+.activity-card.border-success {
+    border-color: var(--success-green) !important;
+}
+
+.activity-card.border-warning {
+    border-color: #ffc107 !important;
+}
+
+.activity-icon {
+    font-size: 3rem;
+    transition: all 0.3s ease;
+}
+
+.activity-card:hover .activity-icon {
+    transform: scale(1.2);
+}
+
+.nav-pills .nav-link {
+    border-radius: 25px;
+    padding: 0.75rem 1.5rem;
+    margin-right: 0.5rem;
+    transition: all 0.3s ease;
+}
+
+.nav-pills .nav-link.active {
+    background: linear-gradient(135deg, var(--primary-green), var(--dark-green));
+}
+
+.nav-pills .nav-link:hover:not(.active) {
+    background-color: var(--pale-green);
+    color: var(--dark-green);
+}
+
+.bg-gradient {
+    background: linear-gradient(135deg, var(--primary-green), var(--dark-green));
+}
+
+.rounded-circle {
+    transition: all 0.3s ease;
+}
+
+.rounded-circle:hover {
+    transform: scale(1.1);
+}
+
+.progress {
+    background-color: var(--neutral-pale);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    background: linear-gradient(90deg, var(--primary-green), var(--dark-green));
+    transition: width 1s ease;
+}
+</style>
+
+{% block extra_js %}
+<script>
+    // Add click animation to activity cards
+    document.querySelectorAll('.activity-card').forEach(card => {
+        card.addEventListener('click', function(e) {
+            // Don't trigger if clicking on a button
+            if (e.target.tagName === 'A' || e.target.tagName === 'BUTTON') {
+                return;
+            }
+            
+            // Add ripple effect
+            this.style.transform = 'scale(0.98)';
+            setTimeout(() => {
+                this.style.transform = '';
+            }, 150);
+        });
+    });
+
+    // Animate statistics on page load
+    window.addEventListener('load', function() {
+        const progressBars = document.querySelectorAll('.progress-bar');
+        progressBars.forEach(bar => {
+            const width = bar.style.width;
+            bar.style.width = '0%';
+            setTimeout(() => {
+                bar.style.width = width;
+            }, 500);
+        });
+    });
+
+    // Tab switching animation
+    document.querySelectorAll('[data-bs-toggle="pill"]').forEach(tab => {
+        tab.addEventListener('shown.bs.tab', function(e) {
+            const targetPane = document.querySelector(e.target.getAttribute('data-bs-target'));
+            const cards = targetPane.querySelectorAll('.activity-card');
+            
+            cards.forEach((card, index) => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                
+                setTimeout(() => {
+                    card.style.transition = 'all 0.5s ease';
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, index * 100);
+            });
+        });
+    });
+
+    // Filter functionality (enhancement)
+    function filterActivities(searchTerm) {
+        const cards = document.querySelectorAll('.activity-card');
+        const term = searchTerm.toLowerCase();
+        
+        cards.forEach(card => {
+            const title = card.querySelector('.activity-name').textContent.toLowerCase();
+            const description = card.querySelector('.card-text')?.textContent.toLowerCase() || '';
+            
+            if (title.includes(term) || description.includes(term)) {
+                card.style.display = '';
+                card.style.animation = 'fadeIn 0.3s ease';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    }
+
+    // Add search functionality if needed
+    // You can uncomment this if you want to add a search bar
+    /*
+    const searchInput = document.createElement('input');
+    searchInput.type = 'text';
+    searchInput.className = 'form-control mb-4';
+    searchInput.placeholder = 'Search activities...';
+    searchInput.addEventListener('input', (e) => filterActivities(e.target.value));
+    
+    document.querySelector('#activityTabs').parentNode.insertBefore(searchInput, document.querySelector('#activityTabs'));
+    */
+</script>
+{% endblock %}
+<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>

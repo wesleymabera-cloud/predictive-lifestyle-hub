@@ -1,0 +1,448 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit {{ activity.name }} - Predictive Lifestyle Hub{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-section {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        border-radius: 15px;
+        padding: 30px;
+        margin-bottom: 20px;
+    }
+    
+    .icon-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+        gap: 10px;
+        margin-top: 15px;
+    }
+    
+    .icon-option {
+        text-align: center;
+        padding: 10px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+    }
+    
+    .icon-option:hover {
+        background: rgba(102, 126, 234, 0.1);
+        border-color: #667eea;
+    }
+    
+    .icon-option.selected {
+        background: rgba(102, 126, 234, 0.2);
+        border-color: #667eea;
+    }
+    
+    .weather-inputs {
+        background: rgba(79, 172, 254, 0.1);
+        border-radius: 10px;
+        padding: 20px;
+        margin-top: 20px;
+    }
+    
+    .preview-section {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-top: 20px;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    }
+    
+    .btn-update {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        color: white;
+        padding: 12px 30px;
+        border-radius: 25px;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-update:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+    
+    .activity-info {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        color: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card bg-gradient text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h1 class="mb-2">
+                                    <i class="fas fa-edit"></i> 
+                                    Edit Activity
+                                </h1>
+                                <p class="mb-0">
+                                    Update "{{ activity.name }}" settings and preferences
+                                </p>
+                            </div>
+                            <div>
+                                <a href="{% url 'weather_scheduler:activity_list' %}" class="btn btn-outline-light">
+                                    <i class="fas fa-arrow-left"></i> Back to Activities
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Activity Info -->
+        <div class="activity-info fade-in">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <div class="d-flex align-items-center">
+                        <i class="{{ activity.icon|default:'fas fa-star' }} fa-3x me-3"></i>
+                        <div>
+                            <h3 class="mb-1">{{ activity.name }}</h3>
+                            <p class="mb-0 opacity-75">
+                                Created {{ activity.created_at|date:"M d, Y" }} • 
+                                Last updated {{ activity.updated_at|timesince }} ago
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                    <div class="d-flex justify-content-md-end">
+                        <a href="{% url 'weather_scheduler:activity_detail' activity.id %}" class="btn btn-outline-light me-2">
+                            <i class="fas fa-eye"></i> View
+                        </a>
+                        <button class="btn btn-outline-light" onclick="confirmDelete({{ activity.id }}, '{{ activity.name|escapejs }}')">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Form -->
+        <div class="row justify-content-center">
+            <div class="col-md-10">
+                <form method="post" id="activity-form">
+                    {% csrf_token %}
+                    
+                    <!-- Basic Information Section -->
+                    <div class="form-section fade-in">
+                        <h3 class="mb-4">
+                            <i class="fas fa-info-circle text-primary"></i> Basic Information
+                        </h3>
+                        
+                        <div class="row">
+                            <div class="col-md-8">
+                                <div class="mb-3">
+                                    <label for="id_name" class="form-label fw-bold">Activity Name *</label>
+                                    {{ form.name }}
+                                    {% if form.name.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {{ form.name.errors.0 }}
+                                        </div>
+                                    {% endif %}
+                                    <div class="form-text">Enter a descriptive name for your activity</div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="id_icon" class="form-label fw-bold">Icon</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">
+                                            <i id="icon-preview" class="{{ activity.icon|default:'fas fa-star' }}"></i>
+                                        </span>
+                                        {{ form.icon }}
+                                    </div>
+                                    {% if form.icon.errors %}
+                                        <div class="text-danger small mt-1">
+                                            {{ form.icon.errors.0 }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <!-- Quick Icon Selection -->
+                                <small class="text-muted d-block mb-2">Quick selection:</small>
+                                <div class="icon-grid">
+                                    <div class="icon-option {% if form.icon.value == 'fas fa-running' %}selected{% endif %}" data-icon="fas fa-running">
+                                        <i class="fas fa-running"></i>
+                                    </div>
+                                    <div class="icon-option {% if form.icon.value == 'fas fa-bicycle' %}selected{% endif %}" data-icon="fas fa-bicycle">
+                                        <i class="fas fa-bicycle"></i>
+                                    </div>
+                                    <div class="icon-option {% if form.icon.value == 'fas fa-swimming-pool' %}selected{% endif %}" data-icon="fas fa-swimming-pool">
+                                        <i class="fas fa-swimming-pool"></i>
+                                    </div>
+                                    <div class="icon-option {% if form.icon.value == 'fas fa-basketball-ball' %}selected{% endif %}" data-icon="fas fa-basketball-ball">
+                                        <i class="fas fa-basketball-ball"></i>
+                                    </div>
+                                    <div class="icon-option {% if form.icon.value == 'fas fa-dumbbell' %}selected{% endif %}" data-icon="fas fa-dumbbell">
+                                        <i class="fas fa-dumbbell"></i>
+                                    </div>
+                                    <div class="icon-option {% if form.icon.value == 'fas fa-walking' %}selected{% endif %}" data-icon="fas fa-walking">
+                                        <i class="fas fa-walking"></i>
+                                    </div>
+                                    <div class="icon-option {% if form.icon.value == 'fas fa-hiking' %}selected{% endif %}" data-icon="fas fa-hiking">
+                                        <i class="fas fa-hiking"></i>
+                                    </div>
+                                    <div class="icon-option {% if form.icon.value == 'fas fa-volleyball-ball' %}selected{% endif %}" data-icon="fas fa-volleyball-ball">
+                                        <i class="fas fa-volleyball-ball"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="id_description" class="form-label fw-bold">Description</label>
+                            {{ form.description }}
+                            {% if form.description.errors %}
+                                <div class="text-danger small mt-1">
+                                    {{ form.description.errors.0 }}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">Optional: Provide additional details about the activity</div>
+                        </div>
+                    </div>
+
+                    <!-- Weather Preferences Section -->
+                    <div class="form-section fade-in">
+                        <h3 class="mb-4">
+                            <i class="fas fa-cloud-sun text-info"></i> Weather Preferences (Optional)
+                        </h3>
+                        
+                        <div class="weather-inputs">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label for="id_preferred_temp_min" class="form-label">Min Temperature (°C)</label>
+                                        {{ form.preferred_temp_min }}
+                                        {% if form.preferred_temp_min.errors %}
+                                            <div class="text-danger small mt-1">
+                                                {{ form.preferred_temp_min.errors.0 }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label for="id_preferred_temp_max" class="form-label">Max Temperature (°C)</label>
+                                        {{ form.preferred_temp_max }}
+                                        {% if form.preferred_temp_max.errors %}
+                                            <div class="text-danger small mt-1">
+                                                {{ form.preferred_temp_max.errors.0 }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label for="id_preferred_weather" class="form-label">Weather Conditions</label>
+                                        {{ form.preferred_weather }}
+                                        {% if form.preferred_weather.errors %}
+                                            <div class="text-danger small mt-1">
+                                                {{ form.preferred_weather.errors.0 }}
+                                            </div>
+                                        {% endif %}
+                                        <div class="form-text">e.g., sunny, cloudy, rainy</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Live Preview Section -->
+                    <div class="preview-section fade-in">
+                        <h4 class="mb-3">
+                            <i class="fas fa-eye text-secondary"></i> Live Preview
+                        </h4>
+                        <div id="activity-preview" class="card">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center">
+                                    <div class="me-3">
+                                        <i id="preview-icon" class="{{ activity.icon|default:'fas fa-star' }} fa-2x text-primary"></i>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <h5 id="preview-name" class="card-title mb-1">{{ activity.name }}</h5>
+                                        <p id="preview-description" class="card-text text-muted mb-0">{{ activity.description|default:'Activity description will appear here...' }}</p>
+                                    </div>
+                                </div>
+                                <div id="preview-weather" class="mt-3" {% if not activity.preferred_temp_min and not activity.preferred_temp_max and not activity.preferred_weather %}style="display: none;"{% endif %}>
+                                    <small class="text-muted">
+                                        <i class="fas fa-thermometer-half"></i> 
+                                        <span id="preview-temp-range">
+                                            {% if activity.preferred_temp_min and activity.preferred_temp_max %}
+                                                {{ activity.preferred_temp_min }}°C - {{ activity.preferred_temp_max }}°C
+                                            {% elif activity.preferred_temp_min %}
+                                                Min: {{ activity.preferred_temp_min }}°C
+                                            {% elif activity.preferred_temp_max %}
+                                                Max: {{ activity.preferred_temp_max }}°C
+                                            {% endif %}
+                                        </span>
+                                        {% if activity.preferred_weather %}
+                                            <span id="preview-weather-condition" class="ms-2 weather-badge">{{ activity.preferred_weather }}</span>
+                                        {% endif %}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="d-flex justify-content-between mt-4">
+                        <div>
+                            <button type="button" class="btn btn-outline-danger" onclick="confirmDelete({{ activity.id }}, '{{ activity.name|escapejs }}')">
+                                <i class="fas fa-trash"></i> Delete Activity
+                            </button>
+                        </div>
+                        <div>
+                            <a href="{% url 'weather_scheduler:activity_list' %}" class="btn btn-outline-secondary me-2">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-update btn-lg">
+                                <i class="fas fa-save"></i> Update Activity
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Icon selection functionality
+    const iconOptions = document.querySelectorAll('.icon-option');
+    const iconInput = document.getElementById('id_icon');
+    const iconPreview = document.getElementById('icon-preview');
+    
+    iconOptions.forEach(option => {
+        option.addEventListener('click', function() {
+            // Remove selected class from all options
+            iconOptions.forEach(opt => opt.classList.remove('selected'));
+            
+            // Add selected class to clicked option
+            this.classList.add('selected');
+            
+            // Update icon input and preview
+            const iconClass = this.dataset.icon;
+            iconInput.value = iconClass;
+            iconPreview.className = iconClass;
+            
+            // Update preview
+            updatePreview();
+        });
+    });
+    
+    // Live preview functionality
+    const nameInput = document.getElementById('id_name');
+    const descriptionInput = document.getElementById('id_description');
+    const tempMinInput = document.getElementById('id_preferred_temp_min');
+    const tempMaxInput = document.getElementById('id_preferred_temp_max');
+    const weatherInput = document.getElementById('id_preferred_weather');
+    
+    function updatePreview() {
+        // Update name
+        const name = nameInput.value || '{{ activity.name }}';
+        document.getElementById('preview-name').textContent = name;
+        
+        // Update description
+        const description = descriptionInput.value || 'Activity description will appear here...';
+        document.getElementById('preview-description').textContent = description;
+        
+        // Update icon
+        const iconClass = iconInput.value || 'fas fa-star';
+        document.getElementById('preview-icon').className = iconClass + ' fa-2x text-primary';
+        
+        // Update weather preferences
+        const tempMin = tempMinInput.value;
+        const tempMax = tempMaxInput.value;
+        const weather = weatherInput.value;
+        
+        if (tempMin || tempMax || weather) {
+            const weatherSection = document.getElementById('preview-weather');
+            weatherSection.style.display = 'block';
+            
+            let tempRange = '';
+            if (tempMin && tempMax) {
+                tempRange = `${tempMin}°C - ${tempMax}°C`;
+            } else if (tempMin) {
+                tempRange = `Min: ${tempMin}°C`;
+            } else if (tempMax) {
+                tempRange = `Max: ${tempMax}°C`;
+            }
+            
+            document.getElementById('preview-temp-range').textContent = tempRange;
+            
+            const weatherCondition = document.getElementById('preview-weather-condition');
+            if (weather) {
+                weatherCondition.textContent = weather;
+                weatherCondition.style.display = 'inline-block';
+            } else {
+                weatherCondition.style.display = 'none';
+            }
+        } else {
+            document.getElementById('preview-weather').style.display = 'none';
+        }
+    }
+    
+    // Add event listeners for live preview
+    nameInput.addEventListener('input', updatePreview);
+    descriptionInput.addEventListener('input', updatePreview);
+    iconInput.addEventListener('input', updatePreview);
+    tempMinInput.addEventListener('input', updatePreview);
+    tempMaxInput.addEventListener('input', updatePreview);
+    weatherInput.addEventListener('input', updatePreview);
+    
+    // Form validation
+    const form = document.getElementById('activity-form');
+    form.addEventListener('submit', function(e) {
+        const name = nameInput.value.trim();
+        if (!name) {
+            e.preventDefault();
+            nameInput.focus();
+            nameInput.classList.add('is-invalid');
+            
+            // Remove invalid class after user starts typing
+            nameInput.addEventListener('input', function() {
+                this.classList.remove('is-invalid');
+            }, { once: true });
+            
+            // Show error message
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'text-danger small mt-1';
+            errorDiv.textContent = 'Please enter an activity name.';
+            nameInput.parentNode.appendChild(errorDiv);
+            
+            // Remove error message after user starts typing
+            nameInput.addEventListener('input', function() {
+                const errorMsg = this.parentNode.querySelector('.text-danger');
+                if (errorMsg) {
+                    errorMsg.remove();
+                }
+            }, { once: true });
+        }
+    });
+    
+    // Initialize preview
+    updatePreview();
+});
+</script>
+{% endblock %}
+<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>

@@ -1,0 +1,374 @@
+{% extends 'base.html' %}
+
+{% block title %}Set Preferences - {{ activity.name }}{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-12 col-lg-8">
+                <div class="card shadow-lg">
+                    <div class="card-header bg-gradient text-white">
+                        <div class="d-flex align-items-center">
+                            <span class="activity-icon me-3" style="font-size: 2.5rem;">{{ activity.icon }}</span>
+                            <div>
+                                <h2 class="mb-0">Set Weather Preferences</h2>
+                                <p class="mb-0">{{ activity.name }} - {{ activity.description }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card-body">
+                        <form method="post" id="preferenceForm">
+                            {% csrf_token %}
+                            
+                            <!-- Temperature Preferences -->
+                            <div class="mb-4">
+                                <h4 class="mb-3">
+                                    <i class="fas fa-thermometer-half text-danger"></i> 
+                                    Temperature Range (°C)
+                                </h4>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label class="form-label">Minimum Temperature</label>
+                                            <div class="d-flex align-items-center">
+                                                <input type="range" class="form-range me-3" 
+                                                       name="temp_min" id="temp_min" 
+                                                       min="-10" max="40" value="{{ preference.temp_min }}"
+                                                       oninput="updateTempDisplay()">
+                                                <span class="badge bg-primary fs-6" id="temp_min_display">{{ preference.temp_min }}°C</span>
+                                            </div>
+                                            <small class="text-muted">Too cold below this temperature</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label class="form-label">Maximum Temperature</label>
+                                            <div class="d-flex align-items-center">
+                                                <input type="range" class="form-range me-3" 
+                                                       name="temp_max" id="temp_max" 
+                                                       min="-10" max="40" value="{{ preference.temp_max }}"
+                                                       oninput="updateTempDisplay()">
+                                                <span class="badge bg-danger fs-6" id="temp_max_display">{{ preference.temp_max }}°C</span>
+                                            </div>
+                                            <small class="text-muted">Too hot above this temperature</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mt-2">
+                                    <div class="progress" style="height: 25px;">
+                                        <div class="progress-bar bg-success" id="temp_range_bar" 
+                                             style="width: {{ preference.temp_min|add:10 }}%; max-width: {{ preference.temp_max|add:10|subtract:preference.temp_min|add:10 }}%; margin-left: {{ preference.temp_min|add:10 }}%;">
+                                            {{ preference.temp_min }}°C - {{ preference.temp_max }}°C
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Wind Speed Preferences -->
+                            <div class="mb-4">
+                                <h4 class="mb-3">
+                                    <i class="fas fa-wind text-info"></i> 
+                                    Wind Speed Range (km/h)
+                                </h4>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label class="form-label">Minimum Wind Speed</label>
+                                            <div class="d-flex align-items-center">
+                                                <input type="range" class="form-range me-3" 
+                                                       name="wind_min" id="wind_min" 
+                                                       min="0" max="50" value="{{ preference.wind_min }}"
+                                                       oninput="updateWindDisplay()">
+                                                <span class="badge bg-primary fs-6" id="wind_min_display">{{ preference.wind_min }} km/h</span>
+                                            </div>
+                                            <small class="text-muted">Too calm below this speed</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label class="form-label">Maximum Wind Speed</label>
+                                            <div class="d-flex align-items-center">
+                                                <input type="range" class="form-range me-3" 
+                                                       name="wind_max" id="wind_max" 
+                                                       min="0" max="50" value="{{ preference.wind_max }}"
+                                                       oninput="updateWindDisplay()">
+                                                <span class="badge bg-warning fs-6" id="wind_max_display">{{ preference.wind_max }} km/h</span>
+                                            </div>
+                                            <small class="text-muted">Too windy above this speed</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Humidity Preferences -->
+                            <div class="mb-4">
+                                <h4 class="mb-3">
+                                    <i class="fas fa-tint text-primary"></i> 
+                                    Humidity Range (%)
+                                </h4>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label class="form-label">Minimum Humidity</label>
+                                            <div class="d-flex align-items-center">
+                                                <input type="range" class="form-range me-3" 
+                                                       name="humidity_min" id="humidity_min" 
+                                                       min="0" max="100" value="{{ preference.humidity_min }}"
+                                                       oninput="updateHumidityDisplay()">
+                                                <span class="badge bg-primary fs-6" id="humidity_min_display">{{ preference.humidity_min }}%</span>
+                                            </div>
+                                            <small class="text-muted">Too dry below this level</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label class="form-label">Maximum Humidity</label>
+                                            <div class="d-flex align-items-center">
+                                                <input type="range" class="form-range me-3" 
+                                                       name="humidity_max" id="humidity_max" 
+                                                       min="0" max="100" value="{{ preference.humidity_max }}"
+                                                       oninput="updateHumidityDisplay()">
+                                                <span class="badge bg-info fs-6" id="humidity_max_display">{{ preference.humidity_max }}%</span>
+                                            </div>
+                                            <small class="text-muted">Too humid above this level</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Priority Level -->
+                            <div class="mb-4">
+                                <h4 class="mb-3">
+                                    <i class="fas fa-star text-warning"></i> 
+                                    Priority Level
+                                </h4>
+                                <div class="form-group">
+                                    <label class="form-label">How important is this activity to you?</label>
+                                    <div class="d-flex align-items-center">
+                                        <input type="range" class="form-range me-3" 
+                                               name="priority" id="priority" 
+                                               min="1" max="10" value="{{ preference.priority }}"
+                                               oninput="updatePriorityDisplay()">
+                                        <span class="badge bg-warning fs-6" id="priority_display">
+                                            <i class="fas fa-star"></i> {{ preference.priority }}/10
+                                        </span>
+                                    </div>
+                                    <small class="text-muted">Higher priority activities get scheduled first during optimal weather</small>
+                                </div>
+                            </div>
+                            
+                            <!-- Weather Conditions -->
+                            <div class="mb-4">
+                                <h4 class="mb-3">
+                                    <i class="fas fa-cloud text-secondary"></i> 
+                                    Weather Conditions
+                                </h4>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold text-success">Preferred Conditions</label>
+                                        <div class="border rounded p-3 bg-light">
+                                            {% for condition in weather_conditions %}
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" 
+                                                           name="preferred_conditions" value="{{ condition }}" 
+                                                           id="pref_{{ condition }}"
+                                                           {% if condition in preference.preferred_conditions %}checked{% endif %}>
+                                                    <label class="form-check-label" for="pref_{{ condition }}">
+                                                        <i class="fas fa-{{ condition }} me-2"></i>{{ condition|title }}
+                                                    </label>
+                                                </div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold text-danger">Conditions to Avoid</label>
+                                        <div class="border rounded p-3 bg-light">
+                                            {% for condition in weather_conditions %}
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" 
+                                                           name="avoided_conditions" value="{{ condition }}" 
+                                                           id="avoid_{{ condition }}"
+                                                           {% if condition in preference.avoided_conditions %}checked{% endif %}>
+                                                    <label class="form-check-label" for="avoid_{{ condition }}">
+                                                        <i class="fas fa-{{ condition }} me-2"></i>{{ condition|title }}
+                                                    </label>
+                                                </div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Submit Buttons -->
+                            <div class="d-flex gap-3 justify-content-between">
+                                <a href="{% url 'weather_scheduler:preferences' %}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-arrow-left"></i> Back to Preferences
+                                </a>
+                                <div>
+                                    <button type="reset" class="btn btn-outline-danger me-2">
+                                        <i class="fas fa-undo"></i> Reset
+                                    </button>
+                                    <button type="submit" class="btn btn-primary btn-lg">
+                                        <i class="fas fa-save"></i> Save Preferences
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<style>
+.form-range::-webkit-slider-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--primary-green);
+    cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+.form-range::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--primary-green);
+    cursor: pointer;
+    border: none;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+.form-check-input:checked {
+    background-color: var(--primary-green);
+    border-color: var(--primary-green);
+}
+
+.form-check-input:focus {
+    border-color: var(--primary-green);
+    box-shadow: 0 0 0 0.2rem rgba(46, 204, 113, 0.25);
+}
+
+.badge {
+    transition: all 0.3s ease;
+}
+
+.card {
+    border-radius: var(--border-radius);
+    border: none;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+}
+
+.bg-gradient {
+    background: linear-gradient(135deg, var(--primary-green), var(--dark-green));
+}
+
+.progress {
+    background-color: var(--neutral-pale);
+    border-radius: 10px;
+}
+
+.progress-bar {
+    border-radius: 10px;
+    font-weight: 600;
+}
+</style>
+
+{% block extra_js %}
+<script>
+    function updateTempDisplay() {
+        const min = document.getElementById('temp_min').value;
+        const max = document.getElementById('temp_max').value;
+        
+        document.getElementById('temp_min_display').textContent = min + '°C';
+        document.getElementById('temp_max_display').textContent = max + '°C';
+        
+        // Update progress bar
+        const minPercent = (parseInt(min) + 10) * 2; // Convert -10 to 40 range to 0-100%
+        const maxPercent = (parseInt(max) + 10) * 2;
+        const widthPercent = maxPercent - minPercent;
+        
+        const bar = document.getElementById('temp_range_bar');
+        bar.style.marginLeft = minPercent + '%';
+        bar.style.width = widthPercent + '%';
+        bar.textContent = min + '°C - ' + max + '°C';
+    }
+    
+    function updateWindDisplay() {
+        const min = document.getElementById('wind_min').value;
+        const max = document.getElementById('wind_max').value;
+        
+        document.getElementById('wind_min_display').textContent = min + ' km/h';
+        document.getElementById('wind_max_display').textContent = max + ' km/h';
+    }
+    
+    function updateHumidityDisplay() {
+        const min = document.getElementById('humidity_min').value;
+        const max = document.getElementById('humidity_max').value;
+        
+        document.getElementById('humidity_min_display').textContent = min + '%';
+        document.getElementById('humidity_max_display').textContent = max + '%';
+    }
+    
+    function updatePriorityDisplay() {
+        const priority = document.getElementById('priority').value;
+        const display = document.getElementById('priority_display');
+        
+        let stars = '';
+        for (let i = 1; i <= priority; i++) {
+            stars += '⭐';
+        }
+        
+        display.innerHTML = stars + ' ' + priority + '/10';
+    }
+    
+    // Validate form before submission
+    document.getElementById('preferenceForm').addEventListener('submit', function(e) {
+        const tempMin = parseInt(document.getElementById('temp_min').value);
+        const tempMax = parseInt(document.getElementById('temp_max').value);
+        const windMin = parseInt(document.getElementById('wind_min').value);
+        const windMax = parseInt(document.getElementById('wind_max').value);
+        const humidityMin = parseInt(document.getElementById('humidity_min').value);
+        const humidityMax = parseInt(document.getElementById('humidity_max').value);
+        
+        if (tempMin >= tempMax) {
+            e.preventDefault();
+            alert('Maximum temperature must be greater than minimum temperature');
+            return;
+        }
+        
+        if (windMin >= windMax) {
+            e.preventDefault();
+            alert('Maximum wind speed must be greater than minimum wind speed');
+            return;
+        }
+        
+        if (humidityMin >= humidityMax) {
+            e.preventDefault();
+            alert('Maximum humidity must be greater than minimum humidity');
+            return;
+        }
+    });
+    
+    // Add hover effects to range inputs
+    document.querySelectorAll('.form-range').forEach(range => {
+        range.addEventListener('input', function() {
+            this.style.transform = 'scale(1.05)';
+            setTimeout(() => {
+                this.style.transform = 'scale(1)';
+            }, 200);
+        });
+    });
+    
+    // Initialize displays
+    updateTempDisplay();
+    updateWindDisplay();
+    updateHumidityDisplay();
+    updatePriorityDisplay();
+</script>
+{% endblock %}
+<script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>
