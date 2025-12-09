@@ -117,7 +117,7 @@
                         {% endif %}
                         
                         <div class="text-center mt-4">
-                            <a href="{% url 'weather_scheduler:activities' %}" class="btn btn-outline-primary me-2">
+                            <a href="{% url 'weather_scheduler:activity_list' %}" class="btn btn-outline-primary me-2">
                                 <i class="fas fa-plus"></i> Add More Preferences
                             </a>
                             <a href="{% url 'weather_scheduler:auto_schedule' %}" class="btn btn-success">
@@ -215,6 +215,8 @@
     transform: scale(1.1);
 }
 </style>
+
+{% endblock %}
 
 {% block extra_js %}
 <script>

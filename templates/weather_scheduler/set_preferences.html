@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 
+
 {% block title %}Set Preferences - {{ activity.name }}{% endblock %}
 
 {% block content %}
@@ -57,9 +58,8 @@
                                     </div>
                                 </div>
                                 <div class="mt-2">
-                                    <div class="progress" style="height: 25px;">
-                                        <div class="progress-bar bg-success" id="temp_range_bar" 
-                                             style="width: {{ preference.temp_min|add:10 }}%; max-width: {{ preference.temp_max|add:10|subtract:preference.temp_min|add:10 }}%; margin-left: {{ preference.temp_min|add:10 }}%;">
+                                        <div class="progress" style="height: 25px;">
+                                        <div class="progress-bar bg-success" id="temp_range_bar">
                                             {{ preference.temp_min }}°C - {{ preference.temp_max }}°C
                                         </div>
                                     </div>
@@ -228,7 +228,7 @@
     width: 20px;
     height: 20px;
     border-radius: 50%;
-    background: var(--primary-green);
+    background: #2ecc71;
     cursor: pointer;
     box-shadow: 0 2px 4px rgba(0,0,0,0.2);
 }
@@ -237,19 +237,19 @@
     width: 20px;
     height: 20px;
     border-radius: 50%;
-    background: var(--primary-green);
+    background: #2ecc71;
     cursor: pointer;
     border: none;
     box-shadow: 0 2px 4px rgba(0,0,0,0.2);
 }
 
 .form-check-input:checked {
-    background-color: var(--primary-green);
-    border-color: var(--primary-green);
+    background-color: #2ecc71;
+    border-color: #2ecc71;
 }
 
 .form-check-input:focus {
-    border-color: var(--primary-green);
+    border-color: #2ecc71;
     box-shadow: 0 0 0 0.2rem rgba(46, 204, 113, 0.25);
 }
 
@@ -258,17 +258,17 @@
 }
 
 .card {
-    border-radius: var(--border-radius);
+    border-radius: 15px;
     border: none;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
 }
 
 .bg-gradient {
-    background: linear-gradient(135deg, var(--primary-green), var(--dark-green));
+    background: linear-gradient(135deg, #2ecc71, #27ae60);
 }
 
 .progress {
-    background-color: var(--neutral-pale);
+    background-color: #f8f9fa;
     border-radius: 10px;
 }
 
@@ -370,5 +370,6 @@
     updateHumidityDisplay();
     updatePriorityDisplay();
 </script>
+{% endblock %}
 {% endblock %}
 <script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>

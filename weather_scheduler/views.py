@@ -241,9 +241,16 @@ def schedule_view(request):
         scheduled_date__lte=end_date,
         scheduled_date__gte=timezone.now().date()
     ).select_related('activity', 'weather_forecast').order_by('scheduled_date')
-    
+
+    # Calculate statistics
+    confirmed_count = scheduled_activities.filter(is_confirmed=True).count()
+    total_match_score = sum(activity.match_score for activity in scheduled_activities)
+    avg_match_score = total_match_score / len(scheduled_activities) if scheduled_activities else 0
+
     return render(request, 'weather_scheduler/schedule.html', {
         'scheduled_activities': scheduled_activities,
+        'confirmed_count': confirmed_count,
+        'avg_match_score': avg_match_score,
     })
 
 @login_required
@@ -281,17 +288,26 @@ def confirm_schedule(request, schedule_id):
 def weather_forecast(request):
     """Display weather forecast"""
     profile = UserProfile.objects.get(user=request.user)
-    
+
     # Get forecasts for next 7 days
     end_date = timezone.now().date() + timedelta(days=7)
     forecasts = WeatherForecast.objects.filter(
         date__gte=timezone.now().date(),
         date__lte=end_date
     ).order_by('date')
-    
+
+    # Prepare weather data for JavaScript
+    weather_data = {
+        'labels': [forecast.date.strftime('%m %d') for forecast in forecasts],
+        'temperature': [forecast.temperature for forecast in forecasts],
+        'wind_speed': [forecast.wind_speed for forecast in forecasts],
+        'humidity': [forecast.humidity for forecast in forecasts],
+    }
+
     return render(request, 'weather_scheduler/weather.html', {
         'forecasts': forecasts,
         'profile': profile,
+        'weather_data': weather_data,
     })
 
 @login_required

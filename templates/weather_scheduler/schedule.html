@@ -50,7 +50,7 @@
                     <div class="card text-center border-success">
                         <div class="card-body">
                             <i class="fas fa-check-circle text-success" style="font-size: 2rem;"></i>
-                            <h3 class="mt-2">{{ scheduled_activities|selectattr:'is_confirmed'|list|length }}</h3>
+                            <h3 class="mt-2">{{ confirmed_count }}</h3>
                             <p class="text-muted mb-0">Confirmed</p>
                         </div>
                     </div>
@@ -59,13 +59,7 @@
                     <div class="card text-center border-warning">
                         <div class="card-body">
                             <i class="fas fa-star text-warning" style="font-size: 2rem;"></i>
-                            <h3 class="mt-2">
-                                {% if scheduled_activities %}
-                                    {% widthratio scheduled_activities|selectattr:'match_score'|mapattribute:'match_score'|sum scheduled_activities|length 0 %}
-                                {% else %}
-                                    0
-                                {% endif %}
-                            </h3>
+                            <h3 class="mt-2">{{ avg_match_score|floatformat:0 }}</h3>
                             <p class="text-muted mb-0">Avg Match Score</p>
                         </div>
                     </div>
@@ -379,7 +373,30 @@
         transform: translateY(0);
     }
 }
+
+.ripple {
+    position: absolute;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.5);
+    transform: scale(0);
+    animation: ripple-animation 0.6s ease-out;
+    pointer-events: none;
+}
+
+@keyframes ripple-animation {
+    to {
+        transform: scale(4);
+        opacity: 0;
+    }
+}
+
+.btn {
+    position: relative;
+    overflow: hidden;
+}
 </style>
+
+{% endblock %}
 
 {% block extra_js %}
 <script>
@@ -388,7 +405,7 @@
             // Create form to mark as completed
             const form = document.createElement('form');
             form.method = 'POST';
-            form.action = `/schedule/complete/${activityId}/`;
+            form.action = '/schedule/complete/' + activityId + '/';
             
             const csrfToken = document.createElement('input');
             csrfToken.type = 'hidden';
@@ -405,7 +422,7 @@
         if (confirm('Are you sure you want to remove this scheduled activity?')) {
             const form = document.createElement('form');
             form.method = 'POST';
-            form.action = `/schedule/delete/${activityId}/`;
+            form.action = '/schedule/delete/' + activityId + '/';
             
             const csrfToken = document.createElement('input');
             csrfToken.type = 'hidden';
@@ -420,7 +437,7 @@
     
     function rescheduleActivity(activityId) {
         if (confirm('Find a better day for this activity?')) {
-            window.location.href = `/schedule/reschedule/${activityId}/`;
+            window.location.href = '/schedule/reschedule/' + activityId + '/';
         }
     }
     
@@ -467,9 +484,10 @@
             const x = e.clientX - rect.left - size / 2;
             const y = e.clientY - rect.top - size / 2;
             
-            ripple.style.width = ripple.style.height = size + 'px';
-            ripple.style.left = x + 'px';
-            ripple.style.top = y + 'px';
+            ripple.style.setProperty('width', size + 'px');
+            ripple.style.setProperty('height', size + 'px');
+            ripple.style.setProperty('left', x + 'px');
+            ripple.style.setProperty('top', y + 'px');
             ripple.classList.add('ripple');
             
             this.appendChild(ripple);

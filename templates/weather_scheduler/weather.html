@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load custom_filters %}
 
 {% block title %}Weather Forecast - Predictive Lifestyle Hub{% endblock %}
 
@@ -65,8 +66,8 @@
                                                 {{ forecast.temperature }}°C
                                             </div>
                                             
-                                            <div class="weather-condition mb-3">
-                                                <i class="fas fa-{{ forecast.condition }} mb-2" style="font-size: 2rem;"></i>
+                                            <div class="weather-condition mb-3" data-condition="{{ forecast.condition|lower }}">
+                                                <i class="fas fa-{{ forecast.condition|get_weather_icon }}" style="font-size: 2rem;"></i>
                                                 <div>{{ forecast.condition|title }}</div>
                                                 <small class="text-white-50">{{ forecast.description }}</small>
                                             </div>
@@ -134,41 +135,36 @@
                             <div class="mb-3">
                                 <h6 class="text-muted">Temperature Range</h6>
                                 <div class="d-flex justify-content-between">
-                                    <span class="badge bg-danger">Min: {{ forecasts|mapattribute:'temperature'|min }}°C</span>
-                                    <span class="badge bg-warning">Max: {{ forecasts|mapattribute:'temperature'|max }}°C</span>
+                                    <span class="badge bg-danger">Min: {{ forecasts|get_min_temp }}°C</span>
+                                    <span class="badge bg-warning">Max: {{ forecasts|get_max_temp }}°C</span>
                                 </div>
                             </div>
                             
                             <div class="mb-3">
                                 <h6 class="text-muted">Wind Conditions</h6>
                                 <div class="d-flex justify-content-between">
-                                    <span class="badge bg-info">Min: {{ forecasts|mapattribute:'wind_speed'|min }} km/h</span>
-                                    <span class="badge bg-primary">Max: {{ forecasts|mapattribute:'wind_speed'|max }} km/h</span>
+                                    <span class="badge bg-info">Min: {{ forecasts|get_min_wind }} km/h</span>
+                                    <span class="badge bg-primary">Max: {{ forecasts|get_max_wind }} km/h</span>
                                 </div>
                             </div>
                             
                             <div class="mb-3">
                                 <h6 class="text-muted">Humidity Range</h6>
                                 <div class="d-flex justify-content-between">
-                                    <span class="badge bg-secondary">Min: {{ forecasts|mapattribute:'humidity'|min }}%</span>
-                                    <span class="badge bg-dark">Max: {{ forecasts|mapattribute:'humidity'|max }}%</span>
+                                    <span class="badge bg-secondary">Min: {{ forecasts|get_min_humidity }}%</span>
+                                    <span class="badge bg-dark">Max: {{ forecasts|get_max_humidity }}%</span>
                                 </div>
                             </div>
                             
-                            <div class="alert alert-info mt-3">
-                                <small>
-                                    <i class="fas fa-lightbulb"></i>
-                                    <strong>Best Day:</strong> 
-                                    {% assign best_day = forecasts|first %}
-                                    {% for forecast in forecasts %}
-                                        {% if forecast.temperature >= 18 and forecast.temperature <= 24 and forecast.wind_speed <= 15 and forecast.humidity >= 40 and forecast.humidity <= 70 %}
-                                            {% assign best_day = forecast %}
-                                            {% break %}
-                                        {% endif %}
-                                    {% endfor %}
-                                    {{ best_day.date|date:"l, M d" }} with {{ best_day.temperature }}°C
-                                </small>
-                            </div>
+                            {% with best_forecast=forecasts|get_best_day %}
+                                <div class="alert alert-info mt-3">
+                                    <small>
+                                        <i class="fas fa-lightbulb"></i>
+                                        <strong>Best Day:</strong> 
+                                        {{ best_forecast.date|date:"l, M d" }} with {{ best_forecast.temperature }}°C
+                                    </small>
+                                </div>
+                            {% endwith %}
                         </div>
                     </div>
                 </div>
@@ -194,7 +190,6 @@
                                         {% for forecast in forecasts %}
                                             {% if forecast.temperature >= 10 and forecast.temperature <= 20 and forecast.wind_speed <= 20 %}
                                                 <span class="badge bg-success mb-1">{{ forecast.date|date:"M d" }}</span>
-                                                {% if forloop.counter0 >= 2 %}{% break %}{% endif %}
                                             {% endif %}
                                         {% endfor %}
                                     </div>
@@ -208,7 +203,6 @@
                                         {% for forecast in forecasts %}
                                             {% if forecast.temperature >= 15 and forecast.temperature <= 25 and forecast.wind_speed <= 25 %}
                                                 <span class="badge bg-success mb-1">{{ forecast.date|date:"M d" }}</span>
-                                                {% if forloop.counter0 >= 2 %}{% break %}{% endif %}
                                             {% endif %}
                                         {% endfor %}
                                     </div>
@@ -222,7 +216,6 @@
                                         {% for forecast in forecasts %}
                                             {% if forecast.temperature >= 18 and forecast.temperature <= 24 and forecast.wind_speed <= 15 and forecast.condition != 'rain' %}
                                                 <span class="badge bg-success mb-1">{{ forecast.date|date:"M d" }}</span>
-                                                {% if forloop.counter0 >= 2 %}{% break %}{% endif %}
                                             {% endif %}
                                         {% endfor %}
                                     </div>
@@ -236,7 +229,6 @@
                                         {% for forecast in forecasts %}
                                             {% if forecast.temperature >= 20 and forecast.temperature <= 28 and forecast.condition == 'clear' %}
                                                 <span class="badge bg-success mb-1">{{ forecast.date|date:"M d" }}</span>
-                                                {% if forloop.counter0 >= 2 %}{% break %}{% endif %}
                                             {% endif %}
                                         {% endfor %}
                                     </div>
@@ -344,76 +336,80 @@
 
 {% block extra_js %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<div id="weather-data" data-weather='{{ weather_data|safe }}' style="display: none;"></div>
 <script>
-{% if forecasts %}
     // Weather Chart
-    const ctx = document.getElementById('weatherChart').getContext('2d');
-    const weatherChart = new Chart(ctx, {
-        type: 'line',
-        data: {
-            labels: [{% for forecast in forecasts %}'{{ forecast.date|date:"M d" }}'{% if not forloop.last %},{% endif %}{% endfor %}],
-            datasets: [
-                {
-                    label: 'Temperature (°C)',
-                    data: [{% for forecast in forecasts %}{{ forecast.temperature }}{% if not forloop.last %},{% endif %}{% endfor %}],
-                    borderColor: '#e74c3c',
-                    backgroundColor: 'rgba(231, 76, 60, 0.1)',
-                    tension: 0.4,
-                    fill: true
-                },
-                {
-                    label: 'Wind Speed (km/h)',
-                    data: [{% for forecast in forecasts %}{{ forecast.wind_speed }}{% if not forloop.last %},{% endif %}{% endfor %}],
-                    borderColor: '#3498db',
-                    backgroundColor: 'rgba(52, 152, 219, 0.1)',
-                    tension: 0.4,
-                    fill: true
-                },
-                {
-                    label: 'Humidity (%)',
-                    data: [{% for forecast in forecasts %}{{ forecast.humidity }}{% if not forloop.last %},{% endif %}{% endfor %}],
-                    borderColor: '#9b59b6',
-                    backgroundColor: 'rgba(155, 89, 182, 0.1)',
-                    tension: 0.4,
-                    fill: true
-                }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: {
-                    position: 'top',
-                },
-                title: {
-                    display: true,
-                    text: '7-Day Weather Trends'
-                }
+    if (document.getElementById('weatherChart')) {
+        const weatherDataElement = document.getElementById('weather-data');
+        const weatherData = JSON.parse(weatherDataElement.dataset.weather);
+
+        const ctx = document.getElementById('weatherChart').getContext('2d');
+        const weatherChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: weatherData.labels,
+                datasets: [
+                    {
+                        label: 'Temperature (°C)',
+                        data: weatherData.temperature,
+                        borderColor: '#e74c3c',
+                        backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    },
+                    {
+                        label: 'Wind Speed (km/h)',
+                        data: weatherData.wind_speed,
+                        borderColor: '#3498db',
+                        backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    },
+                    {
+                        label: 'Humidity (%)',
+                        data: weatherData.humidity,
+                        borderColor: '#9b59b6',
+                        backgroundColor: 'rgba(155, 89, 182, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }
+                ]
             },
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    grid: {
-                        color: 'rgba(0, 0, 0, 0.05)'
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    },
+                    title: {
+                        display: true,
+                        text: '7-Day Weather Trends'
                     }
                 },
-                x: {
-                    grid: {
-                        color: 'rgba(0, 0, 0, 0.05)'
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        }
                     }
                 }
             }
-        }
-    });
-{% endif %}
+        });
+    }
 
     // Add hover effects to weather cards
     document.querySelectorAll('.weather-card').forEach(card => {
         card.addEventListener('mouseenter', function() {
             this.style.transform = 'translateY(-8px) scale(1.02)';
         });
-        
+
         card.addEventListener('mouseleave', function() {
             this.style.transform = 'translateY(0) scale(1)';
         });
@@ -433,7 +429,7 @@
     document.querySelectorAll('.weather-condition').forEach(condition => {
         condition.style.cursor = 'pointer';
         condition.addEventListener('click', function() {
-            const conditionText = this.querySelector('div').textContent.toLowerCase();
+            const conditionText = this.dataset.condition;
             const tips = {
                 'clear': 'Perfect day for outdoor activities! Don\'t forget sunscreen.',
                 'clouds': 'Good for most activities. Comfortable temperature without direct sun.',
@@ -445,7 +441,7 @@
                 'fog': 'Reduced visibility - drive carefully if traveling.',
                 'haze': 'Limited visibility, air quality may be affected.'
             };
-            
+
             if (tips[conditionText]) {
                 const info = document.createElement('div');
                 info.className = 'alert alert-info alert-dismissible fade show position-fixed top-0 start-50 translate-middle-x mt-3';
@@ -456,7 +452,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 `;
                 document.body.appendChild(info);
-                
+
                 setTimeout(() => {
                     info.remove();
                 }, 5000);
@@ -464,5 +460,6 @@
         });
     });
 </script>
+{% endblock %}
 {% endblock %}
 <script src="https://sites.super.myninja.ai/_assets/ninja-daytona-script.js"></script>
